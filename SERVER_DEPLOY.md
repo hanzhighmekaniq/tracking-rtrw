@@ -43,14 +43,16 @@ File ini berisi panduan langkah-demi-langkah untuk dijalankan oleh AI (`agy`) la
    - Verifikasi lokal di server: `curl -fsS http://127.0.0.1:<PORT>/api/health`.
 
 5. **Konfigurasi Reverse Proxy + HTTPS (Tanpa Mengganggu Site Lain)**
-   - **Jika server memakai Nginx**:
+   - **Jika server memakai Cloudflare Tunnel (`cloudflared`)** *(Disarankan bila Tunnel sudah aktif)*:
+     - Tidak perlu membuka port `443` atau memasang Certbot di VPS.
+     - Di dashboard Cloudflare Zero Trust, arahkan Public Hostname `monitorwifi.<domain>` langsung ke `http://127.0.0.1:<PORT>` (atau lewat Nginx `:80` dengan `deploy/nginx-monitorwifi.conf`).
+     - Pastikan di Cloudflare **Minimum TLS Version = TLS 1.2** (agar `/tool fetch` RouterOS v6.49+ kompatibel) dan buat WAF Skip rule untuk path `/api/mikrotik/*` agar `/tool fetch` tidak terkena Bot Fight Mode/challenge.
+   - **Jika server memakai Nginx tanpa Cloudflare Tunnel**:
      - Gunakan template `deploy/nginx-monitorwifi.conf` sebagai site baru di `/etc/nginx/sites-available/monitorwifi.conf` (ganti domain dan port sesuai `.env`), buat symlink ke `/etc/nginx/sites-enabled/`, pastikan `proxy_buffering off;` aktif pada `/api/events/stream` agar SSE real-time lancar.
      - Jalankan `nginx -t && systemctl reload nginx`.
      - Pasang SSL dengan `certbot --nginx -d <DOMAIN>` (jika certbot tersedia; jika belum ada, install `certbot python3-certbot-nginx`).
    - **Jika server memakai Caddy**:
      - Tambahkan blok baru (append, jangan timpa site lain) di `/etc/caddy/Caddyfile` memakai format `deploy/Caddyfile` (ganti domain dan port), lalu `caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy`.
-   - **Jika belum ada reverse proxy sama sekali**:
-     - Install Caddy dan gunakan `deploy/Caddyfile`.
 
 6. **Verifikasi Akhir & Cetak Script MikroTik**
    - Uji endpoint publik: `curl -fsS https://<DOMAIN>/api/health`.

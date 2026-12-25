@@ -1,6 +1,5 @@
 # Unit systemd untuk menjalankan Monitor RTRW 24 jam di Ubuntu
 # Salin ke: /etc/systemd/system/rtrw-monitor.service
-# Sesuaikan User dan WorkingDirectory dengan lokasi folder di VPS Anda.
 
 [Unit]
 Description=Monitor RTRW (MikroTik PPPoE PWA Dashboard)
@@ -8,9 +7,9 @@ After=network.target
 
 [Service]
 Type=simple
-User=ubuntu
-WorkingDirectory=/opt/monitor-rtrw
-ExecStart=/usr/bin/node /opt/monitor-rtrw/server/index.js
+User=root
+WorkingDirectory=/var/www/monitor-rtrw
+ExecStart=/usr/bin/node /var/www/monitor-rtrw/server/index.js
 Restart=always
 RestartSec=3
 Environment=NODE_ENV=production
