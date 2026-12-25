@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createApp } from '../server/app.js';
+import { createSessionToken } from '../server/auth.js';
 import { loadConfig } from '../server/config.js';
 import { createDatabase } from '../server/db.js';
 
@@ -161,6 +162,47 @@ test('syncs RouterOS v6 compact payload, tracks online/offline events, and secur
     const patched = await patchRes.json();
     assert.equal(patched.customer.display_name, 'Bu Tika RT 01');
     assert.equal(patched.customer.node_name, 'ODP-RT01');
+  } finally {
+    await ctx.close();
+  }
+});
+
+test('issues persistent 365-day cookie by default and renews stale remembered sessions', async () => {
+  const ctx = await startTestServer();
+  try {
+    const persistentLogin = await fetch(`${ctx.baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'admin', password: 'secret-password', remember: true }),
+    });
+    assert.equal(persistentLogin.status, 200);
+    const persistentCookieHeader = persistentLogin.headers.get('set-cookie');
+    assert.match(persistentCookieHeader, /Max-Age=31536000/);
+    assert.match(persistentCookieHeader, /Expires=/);
+
+    const shortLogin = await fetch(`${ctx.baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: 'admin', password: 'secret-password', remember: false }),
+    });
+    assert.equal(shortLogin.status, 200);
+    const shortCookieHeader = shortLogin.headers.get('set-cookie');
+    assert.match(shortCookieHeader, /Max-Age=86400/);
+
+    // Simulate a remembered token issued 2 days ago -> should trigger sliding renewal
+    const twoDaysAgo = Date.now() - 2 * 24 * 60 * 60 * 1000;
+    const oldToken = createSessionToken(
+      { id: 1, username: 'admin', role: 'admin' },
+      'test-session-secret-0123456789abcdef',
+      { remember: true, ttlDays: 365, now: twoDaysAgo },
+    );
+    const meRes = await fetch(`${ctx.baseUrl}/api/auth/me`, {
+      headers: { Cookie: `rtrw_session=${encodeURIComponent(oldToken)}` },
+    });
+    assert.equal(meRes.status, 200);
+    const renewedCookie = meRes.headers.get('set-cookie');
+    assert.ok(renewedCookie, 'expected sliding Set-Cookie renewal header');
+    assert.match(renewedCookie, /Max-Age=31536000/);
   } finally {
     await ctx.close();
   }

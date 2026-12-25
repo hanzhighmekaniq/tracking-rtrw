@@ -3,6 +3,7 @@ import {
   buildSessionCookie,
   clearSessionCookie,
   createSessionToken,
+  getSessionTtlMs,
   verifyPassword,
 } from '../auth.js';
 import { buildDashboardSnapshot } from './mikrotik.js';
@@ -13,6 +14,7 @@ export function createAuthRouter({ db, config, requireAuth }) {
   router.post('/login', (req, res) => {
     const username = String(req.body?.username || '').trim();
     const password = String(req.body?.password || '');
+    const remember = req.body?.remember !== false;
 
     if (!username || !password) {
       return res.status(400).json({ error: 'Username dan password wajib diisi.' });
@@ -23,8 +25,13 @@ export function createAuthRouter({ db, config, requireAuth }) {
       return res.status(401).json({ error: 'Username atau password salah.' });
     }
 
-    const token = createSessionToken(user, config.sessionSecret);
-    res.setHeader('Set-Cookie', buildSessionCookie(token, { secure: config.cookieSecure }));
+    const ttlDays = config.sessionTtlDays || 365;
+    const token = createSessionToken(user, config.sessionSecret, { remember, ttlDays });
+    const maxAgeSec = Math.floor(getSessionTtlMs({ remember, ttlDays }) / 1000);
+    res.setHeader(
+      'Set-Cookie',
+      buildSessionCookie(token, { secure: config.cookieSecure, maxAgeSec }),
+    );
     return res.json({
       ok: true,
       user: { id: user.id, username: user.username, role: user.role },

@@ -5,6 +5,7 @@ import { api } from '../api.js';
 export function LoginPage({ onLoginSuccess }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [remember, setRemember] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -13,7 +14,7 @@ export function LoginPage({ onLoginSuccess }) {
     setSubmitting(true);
     setError('');
     try {
-      const res = await api.login(username.trim(), password);
+      const res = await api.login(username.trim(), password, remember);
       onLoginSuccess(res.user);
     } catch (err) {
       setError(err.message);
@@ -75,6 +76,18 @@ export function LoginPage({ onLoginSuccess }) {
               placeholder="••••••••"
               className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
             />
+          </div>
+
+          <div className="flex items-center justify-between">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-700 select-none">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+              />
+              <span>Tetap masuk di perangkat ini</span>
+            </label>
           </div>
 
           <button

@@ -19,10 +19,10 @@ async function requestJson(url, options = {}) {
 
 export const api = {
   getMe: () => requestJson('/api/auth/me'),
-  login: (username, password) =>
+  login: (username, password, remember = true) =>
     requestJson('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username, password, remember }),
     }),
   logout: () => requestJson('/api/auth/logout', { method: 'POST' }),
   getDashboard: () => requestJson('/api/dashboard'),
