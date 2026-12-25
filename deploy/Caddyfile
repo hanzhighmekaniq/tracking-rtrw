@@ -1,0 +1,9 @@
+# Caddyfile untuk Ubuntu VPS (HTTPS otomatis Let's Encrypt)
+# Ganti DOMAIN_ANDA dengan domain asli Anda, mis. monitorwifi.example.my.id
+
+monitorwifi.DOMAIN_ANDA {
+    encode gzip zstd
+    reverse_proxy 127.0.0.1:3000 {
+        flush_interval -1
+    }
+}
